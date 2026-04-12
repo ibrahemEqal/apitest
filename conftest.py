@@ -1,44 +1,54 @@
 import os
 import random
 import string
+
 import pytest
+import requests
 from dotenv import load_dotenv
+
+from api.auth import get_cognito_access_token
 
 load_dotenv()
 
-@pytest.fixture(scope="module")
+
+@pytest.fixture(scope="session")
 def auth_token():
-    access_token=os.getenv("ACCESS_TOKEN")
-    if not access_token:
-        pytest.fail("ACCESS_TOKEN enviroment variable is not set")
+    """
+    Authorization header value. Uses ACCESS_TOKEN from the environment if set;
+    otherwise signs in via Cognito (see api.auth.get_cognito_access_token).
+    """
+    try:
+        access_token = get_cognito_access_token()
+    except ValueError as e:
+        pytest.fail(
+            f"ACCESS_TOKEN is not set and Cognito env is incomplete: {e}"
+        )
+    except RuntimeError as e:
+        pytest.fail(f"Cognito did not return an access token: {e}")
+    except requests.RequestException as e:
+        pytest.fail(f"Cognito InitiateAuth request failed: {e}")
     return f"Bearer {access_token}"
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")
 def base_url():
     url = os.getenv("BASE_URL")
     if not url:
         pytest.fail("BASE_URL environment variable is not set")
     return url
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def api_headers(auth_token):
     return {
         "Authorization": auth_token,
         "Content-Type": "application/json"
     }
     
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="function")
 def teamlive_headers(auth_token):
     return {
         "Authorization": auth_token,
         "Content-Type": "application/json;charset=UTF-8",
-        "accept": "*/*",
-        "force-csrf": "true",
-        "origin": "https://dev.harridev.com",
-        "referer": "https://dev.harridev.com/",
-        "x-csrftoken": "undefined",
-        "x-referrer-page": "https://dev.harridev.com/core-hr/people-list"
     }
     
 def pytest_collection_modifyitems(items):
