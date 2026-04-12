@@ -72,7 +72,10 @@ def validate_create_teamlive_user_response(response, expected_payload, status_co
 from deepdiff import DeepDiff
 
 
-def validate_create_teamlive_user_response(response, expected_payload, status_code):
+from deepdiff import DeepDiff
+
+
+def validate_edit_user_response(response, expected_payload, status_code):
     expected_statuses = status_code if isinstance(status_code, (list, tuple, set)) else [status_code]
 
     assert response.status_code in expected_statuses, (
@@ -85,21 +88,12 @@ def validate_create_teamlive_user_response(response, expected_payload, status_co
         response_data = response_json.get("data", {})
 
         actual = {
-            "email": response_data.get("email"),
-            "first_name": response_data.get("first_name"),
-            "last_name": response_data.get("last_name"),
-            "birth_date": response_data.get("date_of_birth"),   
+            "user_accesses": response_data.get("user_accesses", [])
         }
 
         expected = {
-            "email": expected_payload.get("email"),
-            "first_name": expected_payload.get("first_name"),
-            "last_name": expected_payload.get("last_name"),
-            "birth_date": expected_payload.get("birth_date"),
+            "user_accesses": expected_payload.get("access_types", [])
         }
-
-        diff = DeepDiff(expected, actual, ignore_order=True)
-        assert not diff, f"Response does not match expected payload. {diff}"
 
         diff = DeepDiff(expected, actual, ignore_order=True)
         assert not diff, f"Response does not match expected payload. {diff}"
